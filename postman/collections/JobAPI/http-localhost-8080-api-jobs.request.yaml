@@ -1,0 +1,15 @@
+$kind: http-request
+name: http://localhost:8080/api/jobs
+description: ""
+url: http://localhost:8080/api/jobs/4
+method: DELETE
+body:
+  type: json
+  content: "{\r
+
+    \    \"title\": \"AI engineering\",\r
+
+    \    \"location\": \"Hue city\"\r
+
+    }"
+order: 1786929174655
