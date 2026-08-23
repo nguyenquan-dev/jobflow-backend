@@ -1,8 +1,10 @@
 package com.jobflow.backend.controller;
 
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -37,10 +39,10 @@ public class JobController {
 		
 	}
 	
-	@GetMapping("/api/jobs/{id}")
-	public JobResponse getJobById(@PathVariable Integer id){
+	@GetMapping("/api/jobs/{jobId}")
+	public JobResponse getJobById(@PathVariable Integer jobId){
 		
-		return jobService.getJobById(id);
+		return jobService.getJobById(jobId);
 		
 	}
 	
@@ -51,20 +53,30 @@ public class JobController {
 		
 	}
 	
-	@PutMapping("/api/jobs/{id}")
-	public JobResponse updateJob(@PathVariable Integer id
+	@PutMapping("/api/jobs/{jobId}")
+	public JobResponse updateJob(@PathVariable Integer jobId
 					  			,@Valid @RequestBody UpdateJobRequest request) {
 			
-		return jobService.updateJob(id, request);
+		return jobService.updateJob(jobId, request);
 		
 	}
 	
-	@DeleteMapping("api/jobs/{id}")
+	@DeleteMapping("/api/jobs/{jobId}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
-	public void deleteJob(@PathVariable Integer id) {
+	public void deleteJob(@PathVariable Integer jobId) {
 		
-		jobService.deleteJob(id);
+		jobService.deleteJob(jobId);
 		
 	}
+	
+//	@GetMapping("/api/debug")
+//	public Object debug(Authentication authentication) {
+//	    return Map.of(
+//	        "name", authentication.getName(),
+//	        "authenticated", authentication.isAuthenticated(),
+//	        "authorities", authentication.getAuthorities()
+//	    );
+//	}
+
 	
 }

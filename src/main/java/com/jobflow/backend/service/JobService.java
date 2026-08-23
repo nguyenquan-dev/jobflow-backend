@@ -2,52 +2,84 @@ package com.jobflow.backend.service;
 
 import java.util.List;
 
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import com.jobflow.backend.dto.job.CreateJobRequest;
 import com.jobflow.backend.dto.job.JobResponse;
 import com.jobflow.backend.dto.job.UpdateJobRequest;
 import com.jobflow.backend.entity.Job;
+import com.jobflow.backend.entity.Role;
+import com.jobflow.backend.entity.User;
 import com.jobflow.backend.exception.JobNotFoundException;
 import com.jobflow.backend.mapper.JobMapper;
 import com.jobflow.backend.repository.JobRepository;
+import com.jobflow.backend.repository.UserRepository;
+import com.jobflow.backend.security.SecurityUtils;
 
 @Service
 public class JobService {
 		
 	private final JobRepository jobRepository;
+	private final UserRepository userRepository;
 	
-	public JobService(JobRepository jobRepository) {
+	public JobService(JobRepository jobRepository, UserRepository userRepository) {
+		
 		this.jobRepository = jobRepository;
+		this.userRepository = userRepository;
+		
 	}
 	
 	public List<JobResponse> getAllJobs(){
+		
 		return jobRepository.findAll()
 				            .stream()
 				            .map(JobMapper::toResponse)
 				            .toList();
+		
 	}
 	
-	public JobResponse getJobById(Integer id){
-		return jobRepository.findById(id)
+	public JobResponse getJobById(Integer jobId){
+		
+		return jobRepository.findById(jobId)
 							.map(JobMapper::toResponse)
-				            .orElseThrow(() -> new JobNotFoundException(id));
+				            .orElseThrow(() -> new JobNotFoundException(jobId));
+		
 	}
 	
 	public JobResponse createJob(CreateJobRequest request) {
 		
-		Job job = new Job(null
-				         ,request.getTitle()
-				         ,request.getLocation());
+		String email = SecurityUtils.getCurrentUserEmail();
+		User employer = userRepository.findByEmail(email)
+									  .orElseThrow(() -> new IllegalArgumentException("Authenticated user not found"));
 		
+		Job job = new Job();
+		job.setTitle(request.getTitle());
+		job.setLocation(request.getLocation());
+		job.setEmployer(employer);
 		Job savedJob = jobRepository.save(job);
 		
 		return JobMapper.toResponse(savedJob);
+		
 	}
 	
-	public JobResponse updateJob(int id, UpdateJobRequest request) {
+	public JobResponse updateJob(int jobId, UpdateJobRequest request) {
 		
-		Job job = jobRepository.findById(id).orElseThrow(() -> new JobNotFoundException(id));
+		String email = SecurityUtils.getCurrentUserEmail();
+		
+		User currentUser = userRepository.findByEmail(email)
+										 .orElseThrow(() -> new IllegalArgumentException("Authenticated user not found"));
+		
+		Job job = jobRepository.findById(jobId).orElseThrow(() -> new JobNotFoundException(jobId));
+		
+		boolean isAdmin = currentUser.getRole() == Role.ADMIN;
+		boolean isOwner = job.getEmployer().getId().equals(currentUser.getId());
+		
+		if(!isAdmin && !isOwner) {
+			
+			throw new AccessDeniedException("You do not have permission to update this job");
+			
+		}
 		
 		job.setTitle(request.getTitle());
 		job.setLocation(request.getLocation());
@@ -55,11 +87,27 @@ public class JobService {
 		Job savedJob = jobRepository.save(job);
 		
 		return JobMapper.toResponse(savedJob);
+		
 	}
 	
-	public void deleteJob(int id) {
+	public void deleteJob(int jobId) {
 		
-		Job job = jobRepository.findById(id).orElseThrow( () -> new JobNotFoundException(id));
+		String email = SecurityUtils.getCurrentUserEmail();
+		
+		User currentUser = userRepository.findByEmail(email)
+										.orElseThrow(() -> new IllegalArgumentException("Authenticated user not found"));
+		
+		Job job = jobRepository.findById(jobId).orElseThrow( () -> new JobNotFoundException(jobId));
+	
+		boolean isAdmin = currentUser.getRole() == Role.ADMIN;
+		boolean isOwner = job.getEmployer().getId().equals(currentUser.getId());
+		
+		if(!isAdmin && !isOwner) {
+			 
+			throw new AccessDeniedException("You do not have permission to delete this job");
+			
+		}
+		
 		jobRepository.delete(job);
 		
 	}

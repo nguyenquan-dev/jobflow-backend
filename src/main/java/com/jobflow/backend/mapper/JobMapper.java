@@ -12,7 +12,8 @@ public class JobMapper {
 		
 		return new JobResponse(job.getId()
 							  ,job.getTitle()
-							  ,job.getLocation());
+							  ,job.getLocation()
+							  ,job.getEmployer());
 		
 	}
 	
