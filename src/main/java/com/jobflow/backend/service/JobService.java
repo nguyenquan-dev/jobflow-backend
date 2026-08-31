@@ -1,7 +1,11 @@
 package com.jobflow.backend.service;
 
-import java.util.List;
+import java.util.Set;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
@@ -30,13 +34,37 @@ public class JobService {
 		
 	}
 	
-	public List<JobResponse> getAllJobs(){
+	private String normalize(String value) {
+		return (value == null || value.isBlank()) ?  "" : value.strip();
+	}
+	
+	private static final Set<String> ALLOWED_SORT_FIELDS = Set.of("id", "title", "location");
+	private static final Set<String> ALLOWED_SORT_DIRECTIONS = Set.of("desc", "asc");
+	
+	public Page<JobResponse> searchJobs(String keyword, String location, int page
+									    , int size, String sortBy, String direction){
 		
-		return jobRepository.findAll()
-				            .stream()
-				            .map(JobMapper::toResponse)
-				            .toList();
+		String normalizedKeyword = normalize(keyword);
+		String normalizedLocation = normalize(location);
 		
+		if (!ALLOWED_SORT_FIELDS.contains(sortBy)) {
+			
+		    sortBy = "id";
+		}
+		
+		if(!ALLOWED_SORT_DIRECTIONS.contains(direction)) {
+			
+			direction = "desc";
+		}
+
+		
+		Sort.Direction sortDirection = direction.equalsIgnoreCase("desc") ? Sort.Direction.DESC : Sort.Direction.ASC;
+		Sort sort = Sort.by(sortDirection, sortBy);
+		
+		Pageable pageable = PageRequest.of(page, size, sort);
+		
+		return jobRepository.search(normalizedKeyword, normalizedLocation, pageable)
+							.map(JobMapper::toResponse);
 	}
 	
 	public JobResponse getJobById(Integer jobId){

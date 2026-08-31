@@ -1,6 +1,7 @@
 package com.jobflow.backend.controller;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -10,7 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.jobflow.backend.dto.auth.LoginRequest;
 import com.jobflow.backend.dto.auth.LoginResponse;
 import com.jobflow.backend.dto.auth.RegisterRequest;
-import com.jobflow.backend.entity.User;
+import com.jobflow.backend.dto.auth.UserResponse;
 import com.jobflow.backend.service.AuthService;
 
 import jakarta.validation.Valid;
@@ -29,7 +30,7 @@ public class AuthController {
 	
 	@PostMapping("/register")
 	@ResponseStatus(HttpStatus.CREATED)
-	public User register(@Valid @RequestBody RegisterRequest request) {
+	public UserResponse register(@Valid @RequestBody RegisterRequest request) {
 		
 		return authService.register(request);
 		
@@ -40,6 +41,12 @@ public class AuthController {
 		
 		return authService.login(request);
 		
+	}
+	
+	@GetMapping("/me")
+	public UserResponse getCurrentUser() {
+		
+		return authService.getCurrentUser();
 	}
 	
 }

@@ -35,19 +35,18 @@ public class SecurityConfig {
 	@Bean
 	public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception{
 		
-		http.csrf(csrf -> csrf.disable())
+		http.cors(cors -> {})
+			.csrf(csrf -> csrf.disable())
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.authorizeHttpRequests(auth -> auth
 				.requestMatchers("/api/auth/register"
 								,"/api/auth/login").permitAll()
 				
-				.requestMatchers(HttpMethod.GET, "/api/jobs/**").authenticated()
-				
 				.requestMatchers(HttpMethod.POST, "/api/jobs/*/applications").hasRole("CANDIDATE")
 				
-				.requestMatchers(HttpMethod.GET, "/api/applications/me").hasRole("CANDIDATE")
-				
 				.requestMatchers(HttpMethod.GET, "/api/jobs/*/applications").hasAnyRole("EMPLOYER", "ADMIN")
+				
+				.requestMatchers(HttpMethod.GET, "/api/applications/me").hasRole("CANDIDATE")
 				
 				.requestMatchers(HttpMethod.PATCH, "/api/applications/*/status").hasAnyRole("EMPLOYER", "ADMIN")
 				
@@ -56,6 +55,8 @@ public class SecurityConfig {
 				.requestMatchers(HttpMethod.PUT, "/api/jobs/**").hasAnyRole("EMPLOYER", "ADMIN")
 				
 				.requestMatchers(HttpMethod.DELETE, "/api/jobs/**").hasAnyRole("EMPLOYER", "ADMIN")
+				
+				.requestMatchers(HttpMethod.GET, "/api/jobs/**").authenticated()
 				
 				.anyRequest().authenticated()
 			)

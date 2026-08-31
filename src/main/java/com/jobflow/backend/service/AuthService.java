@@ -6,14 +6,16 @@ import org.springframework.stereotype.Service;
 import com.jobflow.backend.dto.auth.LoginRequest;
 import com.jobflow.backend.dto.auth.LoginResponse;
 import com.jobflow.backend.dto.auth.RegisterRequest;
+import com.jobflow.backend.dto.auth.UserResponse;
 import com.jobflow.backend.entity.Role;
 import com.jobflow.backend.entity.User;
 import com.jobflow.backend.repository.UserRepository;
+import com.jobflow.backend.security.SecurityUtils;
 
 @Service
 public class AuthService {
 
-	private final UserRepository userReopository;
+	private final UserRepository userRepository;
 	private final PasswordEncoder passwordEncoder;
 	private final JwtService jwtService;
 	
@@ -21,15 +23,15 @@ public class AuthService {
 					  , PasswordEncoder passwordEncoder
 					  , JwtService jwtService) {
 		
-		this.userReopository = userRepository;
+		this.userRepository = userRepository;
 		this.passwordEncoder = passwordEncoder;
 		this.jwtService = jwtService;
 		
 	}
 	
-	public User register(RegisterRequest request) {
+	public  UserResponse register(RegisterRequest request) {
 		
-		if(userReopository.existsByEmail(request.getEmail())) {
+		if(userRepository.existsByEmail(request.getEmail())) {
 		
 			throw new IllegalArgumentException("Email is already registered");
 			
@@ -41,13 +43,15 @@ public class AuthService {
 		user.setFullName(request.getFullName());
 		user.setRole(Role.CANDIDATE);
 		
-		return userReopository.save(user);
+		User savedUser = userRepository.save(user);
+		
+		return new UserResponse(savedUser);
 	}
 	
 	public LoginResponse login(LoginRequest request) {
 		
-		User user = userReopository.findByEmail(request.getEmail())
-								   .orElseThrow(
+		User user = userRepository.findByEmail(request.getEmail())
+								  .orElseThrow(
 									    () -> new IllegalArgumentException("Invalid email or password"));
 		
 		boolean passwordMatches = passwordEncoder.matches(request.getPassword(), user.getPassword());
@@ -58,8 +62,16 @@ public class AuthService {
 		
 		String token = jwtService.generateToken(user);
 		
-		return new LoginResponse(token);
+		return new LoginResponse(token, user);
 		
+	}
+	
+	public UserResponse getCurrentUser() {
+		String email = SecurityUtils.getCurrentUserEmail();
+		User user = userRepository.findByEmail(email)
+								  .orElseThrow(() -> new IllegalArgumentException("Invalid email or password"));
+		
+		return new UserResponse(user);
 	}
 	
 }	

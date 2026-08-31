@@ -1,14 +1,16 @@
 package com.jobflow.backend.dto.auth;
 
+import com.jobflow.backend.entity.User;
+
 public class LoginResponse {
 	
 	private String accessToken;
-	private String tokenType;
+	private UserResponse userResponse;
 	
-	public LoginResponse(String accessToken) {
+	public LoginResponse(String accessToken, User user) {
 		
 		this.accessToken = accessToken;
-		this.tokenType = "Bearer";
+		this.userResponse = new UserResponse(user);
 		
 	}
 
@@ -16,10 +18,8 @@ public class LoginResponse {
 		return accessToken;
 	}
 
-	public String getTokenType() {
-		return tokenType;
-	}
-	
-	
+	public UserResponse getUser() {
+		return userResponse;
+	}	
 	
 }
