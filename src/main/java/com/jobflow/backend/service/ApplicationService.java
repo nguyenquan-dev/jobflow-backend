@@ -3,8 +3,10 @@ package com.jobflow.backend.service;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import com.jobflow.backend.exception.*;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.stereotype.Service;
 
 import com.jobflow.backend.dto.application.ApplicationResponse;
 import com.jobflow.backend.entity.Application;
@@ -12,15 +14,12 @@ import com.jobflow.backend.entity.ApplicationStatus;
 import com.jobflow.backend.entity.Job;
 import com.jobflow.backend.entity.Role;
 import com.jobflow.backend.entity.User;
-import com.jobflow.backend.exception.ApplicationNotFoundException;
-import com.jobflow.backend.exception.DuplicateApplicationException;
-import com.jobflow.backend.exception.InvalidApplicationStatusException;
-import com.jobflow.backend.exception.JobNotFoundException;
 import com.jobflow.backend.mapper.ApplicationMapper;
 import com.jobflow.backend.repository.ApplicationRepository;
 import com.jobflow.backend.repository.JobRepository;
 import com.jobflow.backend.repository.UserRepository;
 import com.jobflow.backend.security.SecurityUtils;
+import org.springframework.stereotype.Service;
 
 @Service
 public class ApplicationService {
@@ -28,22 +27,24 @@ public class ApplicationService {
 	private final ApplicationRepository applicationRepository;
 	private final JobRepository jobRepository;
 	private final UserRepository userRepository;
-	
+	private final JobService jobService;
+
 	public ApplicationService(ApplicationRepository applicationRepository
-							 ,JobRepository jobRepository
-							 ,UserRepository userRepository) {
+							 , JobRepository jobRepository
+							 , UserRepository userRepository
+							 , JobService jobService) {
 		
 		this.applicationRepository = applicationRepository;
 		this.jobRepository = jobRepository;
 		this.userRepository = userRepository;
-		
+		this.jobService = jobService;
 	}
 	
 	public ApplicationResponse applyToJob(int jobId) {
 		
 		String email = SecurityUtils.getCurrentUserEmail();
 		User candidate = userRepository.findByEmail(email)
-									   .orElseThrow(() -> new IllegalArgumentException("Authenticated user not found"));
+									   .orElseThrow(() -> new ResourceNotFoundException("Authenticated user not found"));
 		
 		Job job = jobRepository.findById(jobId).orElseThrow(() -> new JobNotFoundException(jobId));
 		
@@ -69,7 +70,7 @@ public class ApplicationService {
 		
 		String email = SecurityUtils.getCurrentUserEmail();
 		User candidate = userRepository.findByEmail(email)
-									   .orElseThrow(() -> new IllegalArgumentException("Authenticated user not found"));
+									   .orElseThrow(() -> new ResourceNotFoundException("Authenticated user not found")	);
 		
 		return applicationRepository.findByCandidateId(candidate.getId())
 																.stream()
@@ -80,20 +81,7 @@ public class ApplicationService {
 	
 	public List<ApplicationResponse> getApplicationsForJob(int jobId){
 		
-		String email = SecurityUtils.getCurrentUserEmail();
-		User employer = userRepository.findByEmail(email)
-									  .orElseThrow(() -> new IllegalArgumentException("Authenticated user not found"));
-		
-		Job job = jobRepository.findById(jobId).orElseThrow(() -> new JobNotFoundException(jobId));
-		
-		boolean isAdmin = employer.getRole() == Role.ADMIN;
-		boolean isOwner = job.getEmployer().getId().equals(employer.getId());
-		
-		if(!isAdmin && !isOwner) {
-			
-			throw new AccessDeniedException("You do not have permission to view applications for this job");
-			
-		}
+		Job job = jobService.getJobAndCheckAccess(jobId);
 		
 		return applicationRepository.findByJobId(jobId)
 									.stream()
@@ -101,7 +89,19 @@ public class ApplicationService {
 									.toList();
 		
 	}
-	
+
+	public Page<ApplicationResponse> getEmployerApplications(Pageable pageable) {
+
+		String email = SecurityUtils.getCurrentUserEmail();
+		User employer = userRepository.findByEmail(email)
+									  .orElseThrow(() -> new ResourceNotFoundException("Authenticated user not found"));
+
+		return applicationRepository
+				.findByJobEmployerId(employer.getId(), pageable)
+				.map(ApplicationMapper::toResponse);
+	}
+
+
 	public boolean isValidTransition(ApplicationStatus current, ApplicationStatus next) {
 		
 		return switch (current) {
@@ -123,7 +123,7 @@ public class ApplicationService {
 		
 		String email = SecurityUtils.getCurrentUserEmail();
 		User currentUser = userRepository.findByEmail(email)
-										 .orElseThrow(() -> new IllegalArgumentException("Authenticated user not found"));
+										 .orElseThrow(() -> new ResourceNotFoundException("Authenticated user not found"));
 		
 		Application application = applicationRepository.findById(applicationId)
 													   .orElseThrow(() -> new ApplicationNotFoundException(applicationId));

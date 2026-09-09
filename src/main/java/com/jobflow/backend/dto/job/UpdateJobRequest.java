@@ -9,6 +9,8 @@ public class UpdateJobRequest {
 	
 	@NotBlank(message = "location is required")
 	private String location;
+
+	private String desciption;
 	
 	public UpdateJobRequest() {}
 
@@ -27,7 +29,12 @@ public class UpdateJobRequest {
 	public void setLocation(String location) {
 		this.location = location;
 	}
-	
-	
-	
+
+	public String getDesciption() {
+		return desciption;
+	}
+
+	public void setDesciption(String desciption) {
+		this.desciption = desciption;
+	}
 }

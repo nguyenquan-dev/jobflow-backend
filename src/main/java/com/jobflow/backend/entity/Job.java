@@ -20,6 +20,9 @@ public class Job {
 	
 	@Column(nullable = false)
 	private String title;
+
+	@Column(columnDefinition = "TEXT")
+	private String description;
 	
 	@Column(nullable = false)
 	private String  location;
@@ -46,7 +49,15 @@ public class Job {
 	public void setTitle(String title) {
 		this.title = title;
 	}
-	
+
+	public String getDescription() {
+		return description;
+	}
+
+	public void setDescription(String description) {
+		this.description = description;
+	}
+
 	public String getLocation() {
 		return location;
 	}
@@ -63,11 +74,16 @@ public class Job {
 		this.employer = employer;
 	}
 
-	public Job(Integer id, String title, String location) {
+	public Job(
+			   String title,
+			   String description,
+			   String location,
+			   User employer) {
 		super();
-		this.id = id;
 		this.title = title;
+		this.description = description;
 		this.location = location;
+		this.employer = employer;
 	}
 	
 	

@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
-	
+
 	@ExceptionHandler(AccessDeniedException.class)
 	@ResponseStatus(HttpStatus.FORBIDDEN)
 	public Map<String, Object> handleAccessDenied(AccessDeniedException ex){
@@ -43,6 +43,16 @@ public class GlobalExceptionHandler {
 			"error", "APPLICATION_NOT_FOUND",
 			"message", ex.getMessage()	);
 		
+	}
+
+	@ExceptionHandler(ResourceNotFoundException.class)
+	@ResponseStatus(HttpStatus.NOT_FOUND)
+	public Map<String, Object> handleResourceNotFound(ResourceNotFoundException ex){
+
+		return Map.of(
+				"status", 404,
+				"error", "RESOURCE_NOT_FOUND",
+				"message", ex.getMessage());
 	}
 	
 	@ExceptionHandler(DuplicateApplicationException.class)

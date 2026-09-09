@@ -2,6 +2,9 @@ package com.jobflow.backend.controller;
 
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -44,7 +47,15 @@ public class ApplicationController {
 		return applicationService.getMyApplications();
 		
 	}
-	
+
+	@GetMapping("/applications/employer")
+	public Page<ApplicationResponse> getEmployerApplications(
+			@PageableDefault(size = 10) Pageable pageable
+	) {
+		return applicationService.getEmployerApplications(pageable);
+	}
+
+
 	@GetMapping("/jobs/{jobId}/applications")
 	public List<ApplicationResponse> getApplicationsForJob(@PathVariable Integer jobId){
 		

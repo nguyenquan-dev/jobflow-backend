@@ -28,12 +28,20 @@ public class AuthController {
 		
 	}
 	
-	@PostMapping("/register")
+	@PostMapping("/register/candidate")
 	@ResponseStatus(HttpStatus.CREATED)
-	public UserResponse register(@Valid @RequestBody RegisterRequest request) {
+	public UserResponse registerCandidate(@Valid @RequestBody RegisterRequest request) {
 		
-		return authService.register(request);
+		return authService.registerCandidate(request);
 		
+	}
+
+	@PostMapping("/register/employer")
+	@ResponseStatus(HttpStatus.CREATED)
+	public UserResponse registerEmployer(@Valid @RequestBody RegisterRequest request) {
+
+		return authService.registerEmployer(request);
+
 	}
 	
 	@PostMapping("/login")

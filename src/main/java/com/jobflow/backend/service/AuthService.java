@@ -28,26 +28,34 @@ public class AuthService {
 		this.jwtService = jwtService;
 		
 	}
-	
-	public  UserResponse register(RegisterRequest request) {
-		
+
+	public UserResponse registerCandidate(RegisterRequest request) {
+		return register(request, Role.CANDIDATE);
+	}
+
+	public UserResponse registerEmployer(RegisterRequest request) {
+		return register(request, Role.EMPLOYER);
+	}
+
+	public  UserResponse register(RegisterRequest request, Role role) {
+
 		if(userRepository.existsByEmail(request.getEmail())) {
-		
+
 			throw new IllegalArgumentException("Email is already registered");
-			
+
 		}
-		
+
 		User user = new User();
 		user.setEmail(request.getEmail());
 		user.setPassword(passwordEncoder.encode(request.getPassword()));
 		user.setFullName(request.getFullName());
-		user.setRole(Role.CANDIDATE);
-		
+		user.setRole(role);
+
 		User savedUser = userRepository.save(user);
-		
+
 		return new UserResponse(savedUser);
 	}
-	
+
 	public LoginResponse login(LoginRequest request) {
 		
 		User user = userRepository.findByEmail(request.getEmail())

@@ -1,7 +1,9 @@
 package com.jobflow.backend.service;
 
+import java.util.List;
 import java.util.Set;
 
+import com.jobflow.backend.exception.ResourceNotFoundException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -79,38 +81,48 @@ public class JobService {
 		
 		String email = SecurityUtils.getCurrentUserEmail();
 		User employer = userRepository.findByEmail(email)
-									  .orElseThrow(() -> new IllegalArgumentException("Authenticated user not found"));
+									  .orElseThrow(() -> new ResourceNotFoundException("Authenticated user not found"));
 		
 		Job job = new Job();
 		job.setTitle(request.getTitle());
 		job.setLocation(request.getLocation());
+		job.setDescription(request.getDescription());
 		job.setEmployer(employer);
 		Job savedJob = jobRepository.save(job);
 		
 		return JobMapper.toResponse(savedJob);
 		
 	}
-	
-	public JobResponse updateJob(int jobId, UpdateJobRequest request) {
-		
+
+	public Job getJobAndCheckAccess(int jobId) {
+
 		String email = SecurityUtils.getCurrentUserEmail();
-		
+
 		User currentUser = userRepository.findByEmail(email)
-										 .orElseThrow(() -> new IllegalArgumentException("Authenticated user not found"));
-		
-		Job job = jobRepository.findById(jobId).orElseThrow(() -> new JobNotFoundException(jobId));
-		
+				.orElseThrow(() ->
+						new ResourceNotFoundException("Authenticated user not found"));
+
+		Job job = jobRepository.findById(jobId)
+				.orElseThrow(() -> new JobNotFoundException(jobId));
+
 		boolean isAdmin = currentUser.getRole() == Role.ADMIN;
 		boolean isOwner = job.getEmployer().getId().equals(currentUser.getId());
-		
-		if(!isAdmin && !isOwner) {
-			
-			throw new AccessDeniedException("You do not have permission to update this job");
-			
+
+		if (!isAdmin && !isOwner) {
+			throw new AccessDeniedException("You do not have permission to access this job");
 		}
+
+		return job;
+	}
+
+
+	public JobResponse updateJob(int jobId, UpdateJobRequest request) {
+		
+		Job job = getJobAndCheckAccess(jobId);
 		
 		job.setTitle(request.getTitle());
 		job.setLocation(request.getLocation());
+		job.setDescription(request.getDesciption());
 		
 		Job savedJob = jobRepository.save(job);
 		
@@ -119,25 +131,37 @@ public class JobService {
 	}
 	
 	public void deleteJob(int jobId) {
-		
-		String email = SecurityUtils.getCurrentUserEmail();
-		
-		User currentUser = userRepository.findByEmail(email)
-										.orElseThrow(() -> new IllegalArgumentException("Authenticated user not found"));
-		
-		Job job = jobRepository.findById(jobId).orElseThrow( () -> new JobNotFoundException(jobId));
-	
-		boolean isAdmin = currentUser.getRole() == Role.ADMIN;
-		boolean isOwner = job.getEmployer().getId().equals(currentUser.getId());
-		
-		if(!isAdmin && !isOwner) {
-			 
-			throw new AccessDeniedException("You do not have permission to delete this job");
-			
-		}
-		
+
+		Job job = getJobAndCheckAccess(jobId);
 		jobRepository.delete(job);
 		
 	}
-	
+
+	public Page<JobResponse> getMyJobs(int page, int size, String sortBy, String direction){
+		String email = SecurityUtils.getCurrentUserEmail();
+
+		User employer = userRepository.findByEmail(email)
+									  .orElseThrow(() -> new ResourceNotFoundException("Authenticated user not found"));
+
+		if(!ALLOWED_SORT_FIELDS.contains(sortBy)){
+
+			sortBy = "id";
+		}
+
+		if(!ALLOWED_SORT_DIRECTIONS.contains(direction)){
+			direction = "desc";
+		}
+
+		Sort.Direction sortDirection = direction.equalsIgnoreCase("desc") ? Sort.Direction.DESC : Sort.Direction.ASC;
+		Sort sort = Sort.by(sortDirection, sortBy);
+		Pageable pageable = PageRequest.of(page, size, sort);
+
+		Page<Job> jobs = jobRepository.findByEmployerId(
+				employer.getId(),
+				pageable
+		);
+
+		return jobs.map(JobMapper::toResponse);
+	}
+
 }

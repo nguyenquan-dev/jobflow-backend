@@ -1,10 +1,8 @@
 package com.jobflow.backend.controller;
 
-import java.util.Map;
-
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.Authentication;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -79,15 +77,14 @@ public class JobController {
 		jobService.deleteJob(jobId);
 		
 	}
-	
-//	@GetMapping("/debug")
-//	public Object debug(Authentication authentication) {
-//	    return Map.of(
-//	        "name", authentication.getName(),
-//	        "authenticated", authentication.isAuthenticated(),
-//	        "authorities", authentication.getAuthorities()
-//	    );
-//	}
 
-	
+	@GetMapping("/my")
+	public Page<JobResponse> getMyJobs(@RequestParam(defaultValue = "0") @Min(0) int page
+									  ,@RequestParam(defaultValue = "10") @Min(1) @Max(50)int size
+									  ,@RequestParam(defaultValue = "id") String sortBy
+									  ,@RequestParam(defaultValue = "desc") String direction){
+
+		return jobService.getMyJobs(page, size, sortBy, direction);
+	}
+
 }

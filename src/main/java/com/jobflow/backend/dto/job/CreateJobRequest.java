@@ -6,9 +6,12 @@ public class CreateJobRequest {
 	
 	@NotBlank(message = "title is required")
 	private String title;
-	
+
 	@NotBlank(message = "location is required")
 	private String location;
+
+	@NotBlank(message = "description is required")
+	private String description;
 	
 	public CreateJobRequest() {
 		
@@ -29,7 +32,10 @@ public class CreateJobRequest {
 	public void setLocation(String location) {
 		this.location = location;
 	}
-	
-	
 
+	public String getDescription() { return description; }
+
+	public void setDescription(String description) {
+		this.description = description;
+	}
 }

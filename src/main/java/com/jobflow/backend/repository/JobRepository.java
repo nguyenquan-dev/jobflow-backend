@@ -13,8 +13,8 @@ import com.jobflow.backend.entity.Job;
 
 public interface JobRepository extends JpaRepository<Job, Integer> {
 
-	List<Job> findByEmployerId(Integer jobId);
-	
+	Page<Job> findByEmployerId(Integer employerId, Pageable pageable);
+
 	@Query("""
 		SELECT j
 		FROM Job j
